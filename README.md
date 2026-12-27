@@ -15,7 +15,8 @@ This repository contains two builds of the same idea:
 
 ## Live site
 
-**Hosted on Vercel:** _link added after first deploy — see repo About / deployment._
+**Live site:** https://digital-bouquet-three.vercel.app
+**Repository:** https://github.com/nirbhontop/digital-bouquet
 
 Open the site, click **Click to enter**, and the landing gate dissolves into the Flower Lab with the first bouquet blooming from scratch and romantic piano fading in.
 
