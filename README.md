@@ -7,7 +7,7 @@ This repository contains two builds of the same idea:
 | Build | Where | What it is |
 | --- | --- | --- |
 | **Web app (Flower Lab)** | [`site/`](site/) | Zero-dependency Canvas 2D experience with 8 bouquets, wax-sealed landing gate, procedural piano, transitions, 1080×1920 PNG export. **This is what is hosted on Vercel.** |
-| **Python renderer** | [`bouquet.py`](bouquet.py) | The original 1080×1920, 450-frame / 15 s MP4 renderer using NumPy + Pillow + ffmpeg. |
+| **Python renderer** | [`python/`](python/) | The original 1080×1920, 450-frame / 15 s MP4 renderer using NumPy + Pillow + ffmpeg. |
 
 ![Flower Lab — Blush Wrap](site/preview.png)
 
@@ -92,8 +92,9 @@ digital-bouquet/
 │   ├── app.js             # glyph atlas, canvas compositing, bloom, timeline, UI logic
 │   ├── preview.png
 │   └── previews/          # frame 449 export for every bouquet
-├── bouquet.py             # original Python/NumPy/Pillow MP4 renderer
-├── requirements.txt       # numpy, pillow, imageio-ffmpeg
+├── python/
+│   ├── bouquet.py         # original Python/NumPy/Pillow MP4 renderer
+│   └── requirements.txt   # numpy, pillow, imageio-ffmpeg
 ├── out/                   # Python render output (bouquet.mp4 + stills)
 ├── vercel.json            # static deploy config (outputDirectory: site)
 └── README.md
@@ -156,10 +157,10 @@ The first build recreates the original reel as a 1080×1920, 450-frame (15 s @ 3
 ```bash
 python -m venv .venv
 # Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r python/requirements.txt
 
-python bouquet.py                    # full render -> out/bouquet.mp4
-python bouquet.py --still 303        # single frame -> out/still_0303.png
+python python/bouquet.py                    # full render -> out/bouquet.mp4
+python python/bouquet.py --still 303        # single frame -> out/still_0303.png
 ```
 
 Output files live in `out/`. The Python script is independent of the web app and is kept for reference.
