@@ -263,6 +263,17 @@
     };
     var engine = null, gradA = null, gradB = null, titleTimer = null, switchTimer = null;
     var ambient = null, bgColor = '#06050a', glowBoost = 1;
+    var engineCache = {};
+
+    // Cached per-collection engines: full-bloom geometry is built once, then reused on every switch.
+    function getEngine(col) {
+      var e = engineCache[col.id];
+      if (!e) {
+        e = new E.Bouquet(col.id, 6);
+        engineCache[col.id] = e;
+      }
+      return e;
+    }
 
     // ---------- tabs ----------
     var tabs = [];
@@ -335,7 +346,7 @@
     function applyCollection(idx, announce) {
       var col = cols[idx];
       state.colIndex = idx;
-      engine = new E.Bouquet(col.id, 6);
+      engine = getEngine(col);
       if (window.__bouquet) window.__bouquet.engine = engine;
       state.progress = state.entered ? 0 : PREVIEW_FRAME;
       state.lastFrame = -1;
@@ -383,7 +394,7 @@
         applyCollection(idx, false);
         if (stageShade) stageShade.classList.remove('on');
         state.switching = false;
-      }, 190);
+      }, 140);
       state.dirty = true;
     }
 
@@ -583,6 +594,20 @@
     syncButtons();
     applyCollection(0, false);
     frameStep(0);
+
+    // Warm the remaining engines while the gate is up so switching bouquets is instant.
+    var warmQueue = [];
+    for (var wi = 1; wi < cols.length; wi++) warmQueue.push(wi);
+    function warmNext() {
+      if (!warmQueue.length) return;
+      var wIdx = warmQueue.shift();
+      try { getEngine(cols[wIdx]); } catch (err) { /* rebuilt on demand if needed */ }
+      if (window.requestIdleCallback) window.requestIdleCallback(warmNext, { timeout: 180 });
+      else window.setTimeout(warmNext, 45);
+    }
+    if (window.requestIdleCallback) window.requestIdleCallback(warmNext, { timeout: 250 });
+    else window.setTimeout(warmNext, 90);
+    hook.warm = function () { while (warmQueue.length) { var i = warmQueue.shift(); try { getEngine(cols[i]); } catch (err) {} } };
   }
 
   if (document.readyState === 'loading') {
