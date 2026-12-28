@@ -6,7 +6,9 @@
   var E = window.BouquetEngine;
   var W = 1080, H = 1920, CELL = 6;
   var GW = E.GRID_W, GH = E.GRID_H;
-  var FRAMES = 450, FPS = 30;
+  var FRAMES = 720, FPS = 30;
+  var BLOOM_FRAC = 0.64;                 // 15.4s bloom, then 8.6s hold in full bloom
+  var PREVIEW_FRAME = FRAMES - 54;       // full-bloom still shown under the landing gate
   var RAMP = ' .,:;~+*x&%#@';
   var FONT = '7px "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace';
 
@@ -103,6 +105,134 @@
     return gr;
   }
 
+  // ---------- nocturne ambient layer: starfield, bokeh petals, drifting dust ----------
+  var TAU = Math.PI * 2;
+  var AMB_RGB = {
+    ember: [255, 126, 38], rose: [255, 56, 110], neon: [255, 36, 140],
+    amber: [255, 178, 72], cyan: [40, 220, 230], pearl: [255, 236, 225],
+  };
+  var AMB_KEYS = ['ember', 'ember', 'rose', 'rose', 'neon', 'amber', 'amber', 'cyan'];
+  var STAR_KEYS = ['pearl', 'pearl', 'pearl', 'amber', 'rose', 'cyan'];
+  var ambCanvas = document.createElement('canvas');
+  ambCanvas.width = W; ambCanvas.height = H;
+  var actx = ambCanvas.getContext('2d');
+  var SPRITES = {};
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function glowSprite(key) {
+    if (SPRITES[key]) return SPRITES[key];
+    var rgb = AMB_RGB[key];
+    var cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    var c = cv.getContext('2d');
+    var gr = c.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.95)');
+    gr.addColorStop(0.28, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.58)');
+    gr.addColorStop(0.62, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0.18)');
+    gr.addColorStop(1, 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0)');
+    c.fillStyle = gr;
+    c.fillRect(0, 0, 128, 128);
+    SPRITES[key] = cv;
+    return cv;
+  }
+
+  function makeAmbient(col, seed) {
+    if (!col.ambient) return null;
+    var rs = mulberry32(seed * 977 + 41);
+    var amb = { stars: [], floaters: [], dust: [] };
+    var n = col.ambient.stars || 0, m = col.ambient.floaters || 0, d = col.ambient.dust || 0;
+    for (var i = 0; i < n; i++) {
+      var k = STAR_KEYS[Math.floor(rs() * STAR_KEYS.length)];
+      amb.stars.push({
+        x: rs() * W, y: rs() * H, r: 0.7 + rs() * rs() * 2.2,
+        key: k, phase: rs(), rate: 2 + Math.floor(rs() * 6), base: 0.28 + rs() * 0.66,
+      });
+    }
+    for (var j = 0; j < m; j++) {
+      var key = AMB_KEYS[Math.floor(rs() * AMB_KEYS.length)];
+      var edge = j % 2 === 0;
+      var bx = edge ? (rs() < 0.5 ? 0.03 + rs() * 0.20 : 0.77 + rs() * 0.20) : rs();
+      var size = 22 + rs() * 66;
+      amb.floaters.push({
+        x: bx, y: rs(), size: size, key: key,
+        stretch: 0.55 + rs() * 0.55, rot: rs() * TAU,
+        spinCycles: rs() < 0.5 ? 1 : 0, rotDir: rs() < 0.5 ? -1 : 1,
+        driftCycles: 1 + Math.floor(rs() * 2), dir: rs() < 0.55 ? 1 : -1,
+        swayCycles: 1 + Math.floor(rs() * 2), phase: rs(), sway: 0.015 + rs() * 0.045,
+        alpha: 0.28 + rs() * 0.42, pulseCycles: 1 + Math.floor(rs() * 3),
+      });
+    }
+    for (var q = 0; q < d; q++) {
+      var dk = rs() < 0.6 ? 'pearl' : (rs() < 0.7 ? 'ember' : 'rose');
+      amb.dust.push({
+        x: rs() * W, y: rs(), r: 0.8 + rs() * 1.4, key: dk,
+        driftCycles: 1 + Math.floor(rs() * 2), dir: rs() < 0.5 ? 1 : -1,
+        swayCycles: 1 + Math.floor(rs() * 3), phase: rs(), sway: 14 + rs() * 44,
+        alpha: 0.25 + rs() * 0.5, pulseCycles: 2 + Math.floor(rs() * 4),
+      });
+    }
+    return amb;
+  }
+
+  function drawAmbient(amb, p) {
+    var c = actx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+
+    var i, s, rgb, tw;
+    for (i = 0; i < amb.stars.length; i++) {
+      s = amb.stars[i];
+      rgb = AMB_RGB[s.key];
+      tw = 0.5 + 0.5 * Math.sin(TAU * (p * s.rate + s.phase));
+      c.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + (s.base * (0.35 + 0.65 * tw)).toFixed(3) + ')';
+      c.beginPath();
+      c.arc(s.x, s.y, s.r, 0, TAU);
+      c.fill();
+    }
+
+    for (i = 0; i < amb.dust.length; i++) {
+      var du = amb.dust[i];
+      rgb = AMB_RGB[du.key];
+      var dy = ((du.y - p * du.driftCycles * du.dir) % 1 + 1) % 1;
+      var dx = du.x + Math.sin(TAU * (p * du.swayCycles + du.phase)) * du.sway;
+      var da = du.alpha * (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(TAU * (p * du.pulseCycles + du.phase))));
+      c.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + da.toFixed(3) + ')';
+      c.beginPath();
+      c.arc(dx, dy * H, du.r, 0, TAU);
+      c.fill();
+    }
+
+    for (i = 0; i < amb.floaters.length; i++) {
+      var f = amb.floaters[i];
+      var fy = ((f.y - p * f.driftCycles * f.dir) % 1 + 1) % 1;
+      var fx = f.x * W + Math.sin(TAU * (p * f.swayCycles + f.phase)) * f.sway * W;
+      var fyPx = fy * H;
+      var rot = f.rot + p * TAU * f.spinCycles * f.rotDir;
+      var alpha = f.alpha * (0.72 + 0.28 * Math.sin(TAU * (p * f.pulseCycles + f.phase)));
+      var spr = glowSprite(f.key);
+      var sw = f.size * 2.2, sh = f.size * 2.2 * f.stretch;
+      c.save();
+      c.translate(fx, fyPx);
+      c.rotate(rot);
+      c.globalAlpha = Math.max(0, Math.min(1, alpha));
+      c.drawImage(spr, -sw * 0.5, -sh * 0.5, sw, sh);
+      c.restore();
+    }
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+  }
+
   // ---------- boot ----------
   function init() {
     var canvas = document.getElementById('stage');
@@ -115,6 +245,8 @@
     var stageShade = document.getElementById('stageShade');
     var stageTitle = document.getElementById('stageTitle');
     var tabBar = document.getElementById('collections');
+    var tabsPrev = document.getElementById('tabsPrev');
+    var tabsNext = document.getElementById('tabsNext');
     var music = window.FlowerMusic || null;
 
     var vignette = (function () {
@@ -126,10 +258,11 @@
     })();
 
     var state = {
-      colIndex: 0, progress: FRAMES - 1, playing: false, glow: true,
+      colIndex: 0, progress: PREVIEW_FRAME, playing: false, glow: true,
       dirty: true, lastFrame: -1, renderMs: 0, entered: false, switching: false,
     };
     var engine = null, gradA = null, gradB = null, titleTimer = null, switchTimer = null;
+    var ambient = null, bgColor = '#06050a', glowBoost = 1;
 
     // ---------- tabs ----------
     var tabs = [];
@@ -155,6 +288,36 @@
       }
     }
 
+    // scroll rail affordances: arrow buttons, wheel-to-horizontal, live disabled state
+    function updateTabArrows() {
+      if (!tabBar) return;
+      var max = tabBar.scrollWidth - tabBar.clientWidth;
+      if (tabsPrev) tabsPrev.disabled = tabBar.scrollLeft <= 1 || max <= 1;
+      if (tabsNext) tabsNext.disabled = tabBar.scrollLeft >= max - 1 || max <= 1;
+    }
+    function scrollTabsBy(dir) {
+      if (!tabBar) return;
+      var step = Math.max(180, tabBar.clientWidth * 0.6) * dir;
+      if (tabBar.scrollBy) tabBar.scrollBy({ left: step, behavior: 'smooth' });
+      else tabBar.scrollLeft += step;
+    }
+    if (tabsPrev) tabsPrev.addEventListener('click', function () { scrollTabsBy(-1); });
+    if (tabsNext) tabsNext.addEventListener('click', function () { scrollTabsBy(1); });
+    if (tabBar) {
+      tabBar.addEventListener('scroll', updateTabArrows, { passive: true });
+      tabBar.addEventListener('wheel', function (e) {
+        if (!tabBar.scrollWidth || tabBar.scrollWidth <= tabBar.clientWidth + 1) return;
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && !e.ctrlKey) {
+          e.preventDefault();
+          tabBar.scrollLeft += e.deltaY;
+          updateTabArrows();
+        }
+      }, { passive: false });
+    }
+    window.addEventListener('resize', updateTabArrows);
+    window.setTimeout(updateTabArrows, 0);
+    window.setTimeout(updateTabArrows, 350);
+
     function showStageTitle(idx) {
       if (!stageTitle) return;
       var col = cols[idx];
@@ -174,14 +337,18 @@
       state.colIndex = idx;
       engine = new E.Bouquet(col.id, 6);
       if (window.__bouquet) window.__bouquet.engine = engine;
-      state.progress = state.entered ? 0 : FRAMES - 1;
+      state.progress = state.entered ? 0 : PREVIEW_FRAME;
       state.lastFrame = -1;
       state.playing = state.entered;
       state.lastTime = 0;
       state.dirty = true;
       var gl = col.glow || [[244, 114, 182], [251, 113, 133]];
-      gradA = makeGrad(ctx, W * 0.50, H * 0.30, 0, W * 0.66, gl[0], 0.26);
-      gradB = makeGrad(ctx, W * 0.54, H * 0.56, 0, W * 0.52, gl[1], 0.14);
+      var ga = col.glowAlpha || [0.26, 0.14];
+      gradA = makeGrad(ctx, W * 0.50, H * 0.30, 0, W * 0.66, gl[0], ga[0]);
+      gradB = makeGrad(ctx, W * 0.54, H * 0.56, 0, W * 0.52, gl[1], ga[1]);
+      ambient = makeAmbient(col, 6 + idx);
+      bgColor = col.bg || '#06050a';
+      glowBoost = col.glowBoost || 1;
       for (var k = 0; k < tabs.length; k++) {
         var on = k === idx;
         tabs[k].classList.toggle('active', on);
@@ -224,34 +391,43 @@
       var t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
       var frame = Math.floor(state.progress) % FRAMES;
       if (frame < 0) frame = 0;
-      var p = frame / (FRAMES - 1);
-      engine.assemble(p, 0);
+      var loopP = frame / FRAMES;
+      var p = Math.min(1, loopP / BLOOM_FRAC);
+      var t = loopP;
+      engine.assemble(p, 0, t);
       engine.rasterize(p);
       composeScene(engine, atlas);
+      if (ambient) drawAmbient(ambient, t);
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#06050a';
+      ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, W, H);
 
       if (state.glow) {
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.82 + 0.18 * Math.sin(p * Math.PI * 2);
+        ctx.globalAlpha = 0.82 + 0.18 * Math.sin(t * Math.PI * 2);
         ctx.fillStyle = gradA; ctx.fillRect(0, 0, W, H);
         ctx.fillStyle = gradB; ctx.fillRect(0, 0, W, H);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
       }
 
+      if (ambient) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.drawImage(ambCanvas, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       ctx.drawImage(sceneCanvas, 0, 0);
 
       if (state.glow) {
         gctx.clearRect(0, 0, 180, 320);
+        if (ambient) gctx.drawImage(ambCanvas, 0, 0, 180, 320);
         gctx.drawImage(sceneCanvas, 0, 0, 180, 320);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = 0.52; ctx.drawImage(glowCanvas, 0, 0, W, H);
-        ctx.globalAlpha = 0.26; ctx.drawImage(glowCanvas, -28, -28, W + 56, H + 56);
+        ctx.globalAlpha = Math.min(1, 0.52 * glowBoost); ctx.drawImage(glowCanvas, 0, 0, W, H);
+        ctx.globalAlpha = Math.min(1, 0.26 * glowBoost); ctx.drawImage(glowCanvas, -28, -28, W + 56, H + 56);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
       }

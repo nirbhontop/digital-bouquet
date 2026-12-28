@@ -62,7 +62,8 @@
       this.flowers.push(f);
 
       // stem: when wrapped, every stem is cinched through the paper's gather point
-      const anchorOff = it.t === 'tulip' ? 0.58 * it.r : it.t === 'spike' ? 0.98 * it.r : 0.04 + 0.16 * it.r;
+      const anchorOff = it.t === 'tulip' ? 0.58 * it.r : it.t === 'spike' ? 0.98 * it.r
+        : it.r > 0.34 ? 0.84 * it.r : 0.04 + 0.16 * it.r;
       const tipZ = (it.t === 'tulip' || it.t === 'spike') ? 0.02 : 0.14;
       const tip = [it.x, it.y - anchorOff, it.z - tipZ];
       let base, c1, c2;
@@ -82,7 +83,8 @@
         c2 = [tip[0] - 0.45 * bend, tip[1] - 0.40 * dy, tip[2] + 0.02];
       }
       const stT0 = 0.012 + 0.0062 * Math.min(i, 15);
-      const thick = it.t === 'spike' ? 0.0065 + 0.018 * it.r : 0.008 + 0.030 * Math.min(it.r, 0.26);
+      const thick = it.t === 'spike' ? 0.0065 + 0.018 * it.r
+        : 0.008 + 0.030 * Math.min(it.r, 0.26) + (it.r > 0.30 ? (it.r - 0.30) * 0.42 : 0);
       const stem = {
         p0: base, p1: c1, p2: c2, p3: tip, thickness: thick, palId: stemPal,
         t0: stT0, t1: stT0 + 0.215,
@@ -155,13 +157,23 @@
         let x = Math.cos(a) * rad * 0.80, y = 0.36 + Math.sin(a) * rad * 0.62;
         if (y < -0.02) y = -0.02 + rs() * 0.10;
         if (y > 1.22) y = 1.22 - rs() * 0.08;
-        list.push({ x: x, y: y, phase: rs(), rate: 0.8 + rs() * 1.3, size: 1 + (rs() < 0.55 ? 1 : 0) + (rs() < 0.30 ? 1 : 0) });
+        list.push({ x: x, y: y, phase: rs(), rate: 1.3 + rs() * 2.0, size: 1 + (rs() < 0.55 ? 1 : 0) + (rs() < 0.30 ? 1 : 0) });
       }
       this.sparkles = { list: list, palId: PAL_ID[col.sparkPal || 'pearl'] };
     }
+    if (col.butterfly) {
+      const b = col.butterfly;
+      this.butterfly = {
+        x: b.x, y: b.y, z: b.z, size: b.size, phase: b.phase || 0,
+        t0: b.t0 === undefined ? 0.50 : b.t0,
+        palId: PAL_ID[b.pal || 'cyan'],
+        rimId: PAL_ID[b.rimPal || 'butter'],
+        bodyId: PAL_ID[b.bodyPal || 'cyanPale'],
+      };
+    }
 
     this.buildCache();
-    this.buf = new P.PointBuf(this.totalPoints + 4000);
+    this.buf = new P.PointBuf(this.totalPoints + 26000);
     this.depth = new Float32Array(CELLS);
     this.tone = new Float32Array(CELLS);
     this.pal = new Uint8Array(CELLS);
@@ -255,8 +267,9 @@
   };
 
   // ---------- per-frame reveal ----------
-  Bouquet.prototype.assemble = function (p, yawExtra) {
+  Bouquet.prototype.assemble = function (p, yawExtra, t) {
     p = clamp(p, 0, 1);
+    const time = t === undefined ? p : t;
     const out = this.buf;
     const a = out.a;
     const PX = this.PX, PY = this.PY, PZ = this.PZ, PB = this.PB, PT = this.PT, PP = this.PP;
@@ -289,13 +302,15 @@
       }
     }
     out.n = o / 5;
-    if (this.sparkles) P.sparkleCloud(this.sparkles, p, out);
-    const ang = 0.050 * Math.sin(TAU * 1.10 * p) + 0.018 * Math.sin(TAU * 0.63 * p + 1.0) + (yawExtra || 0);
+    if (this.sparkles) P.sparkleCloud(this.sparkles, p, time, out);
+    if (this.butterfly) P.butterflyCloud(this.butterfly, p, time, out);
+    const ang = 0.050 * Math.sin(TAU * 1.10 * time) + 0.018 * Math.sin(TAU * 0.63 * time + 1.0) + (yawExtra || 0);
     const c = Math.cos(ang), s = Math.sin(ang);
+    const arr = out.a;
     for (let i = 0, oo = 0; i < out.n; i++, oo += 5) {
-      const x = a[oo], z = a[oo + 2];
-      a[oo] = c * x + s * z;
-      a[oo + 2] = -s * x + c * z;
+      const x = arr[oo], z = arr[oo + 2];
+      arr[oo] = c * x + s * z;
+      arr[oo + 2] = -s * x + c * z;
     }
     return out;
   };

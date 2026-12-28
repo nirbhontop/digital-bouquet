@@ -6,10 +6,10 @@ This repository contains two builds of the same idea:
 
 | Build | Where | What it is |
 | --- | --- | --- |
-| **Web app (Flower Lab)** | [`site/`](site/) | Zero-dependency Canvas 2D experience with 8 bouquets, wax-sealed landing gate, procedural piano, transitions, 1080×1920 PNG export. **This is what is hosted on Vercel.** |
+| **Web app (Flower Lab)** | [`site/`](site/) | Zero-dependency Canvas 2D experience with 9 bouquets, frosted landing gate, procedural piano, transitions, 1080×1920 PNG export. **This is what is hosted on Vercel.** |
 | **Python renderer** | [`python/`](python/) | The original 1080×1920, 450-frame / 15 s MP4 renderer using NumPy + Pillow + ffmpeg. |
 
-![Flower Lab — Blush Wrap](site/preview.png)
+![Flower Lab — Midnight Bloom](site/preview.png)
 
 ---
 
@@ -22,22 +22,23 @@ Open the site, click **Click to enter**, and the landing gate dissolves into the
 
 ---
 
-## The eight bouquets
+## The nine bouquets
 
-Switch with the numbered tabs, keys **1–8**, or **← / →**.
+Switch with the numbered tabs, keys **1–9**, or **← / →**. The tab rail scrolls horizontally — use the ‹ › arrow buttons, mouse wheel, trackpad or the styled scrollbar.
 
-| # | Bouquet | Flowers | Wrapping |
+| # | Bouquet | Flowers | Wrapping / setting |
 | --- | --- | --- | --- |
-| 01 | **Blush Wrap** (hero) | 12 blush / rose / crimson roses + baby's breath | kraft paper, cream satin bow |
-| 02 | **Crimson Rose** | 12 crimson / blush / pearl roses | ivory paper, rose-pink bow |
-| 03 | **Peony Party** | 9 ruffled peonies — blush, rose, lilac, apricot, cream | dusty-pink paper, pearl bow |
-| 04 | **Tulip Field** | 9 six-petal tulip cups | ivory paper, coral bow |
-| 05 | **Sunflower Yard** | 5 sunflowers + 3 small daisies | kraft paper, gold bow |
-| 06 | **Daisy Chain** | 12 daisies and cosmos | ivory paper, blush bow |
-| 07 | **Lavender Dusk** | 12 lavender wands + baby's breath | slate paper, lavender bow |
-| 08 | **Lily Noir** | 6 star lilies with amber stamens + crimson rose accents | slate paper, gold bow |
+| 01 | **Midnight Bloom** (hero) | one giant neon rose, thick glowing jade stem | bare dark stage, cyan butterfly with dotted gold rims, starfield, drifting embers & bokeh petals |
+| 02 | **Blush Wrap** | 12 blush / rose / crimson roses + baby's breath | kraft paper, cream satin bow |
+| 03 | **Crimson Rose** | 12 crimson / blush / pearl roses | ivory paper, rose-pink bow |
+| 04 | **Peony Party** | 9 ruffled peonies — blush, rose, lilac, apricot, cream | dusty-pink paper, pearl bow |
+| 05 | **Tulip Field** | 9 six-petal tulip cups | ivory paper, coral bow |
+| 06 | **Sunflower Yard** | 5 sunflowers + 3 small daisies | kraft paper, gold bow |
+| 07 | **Daisy Chain** | 12 daisies and cosmos | ivory paper, blush bow |
+| 08 | **Lavender Dusk** | 12 lavender wands + baby's breath | slate paper, lavender bow |
+| 09 | **Lily Noir** | 6 star lilies with amber stamens + crimson rose accents | slate paper, gold bow |
 
-Every bouquet is built the same way, on the same 450-frame / 30 fps loop:
+The wrapped bouquets are built the same way, on the same 720-frame / 24 s loop (30 fps): the bloom plays over the first 64% (~15.4 s) and then holds fully open for the remaining ~8.6 s while sway, twinkle, butterfly flutter and bokeh drift keep moving, before the loop restarts.
 
 1. **Stems rise** from the bottom, bundled through where the paper will gather.
 2. **Paper wraps** up around them — a folded cone with a soft V-cut opening, fan folds and print grain.
@@ -46,16 +47,19 @@ Every bouquet is built the same way, on the same 450-frame / 30 fps loop:
 5. **Flowers bloom back-to-front** — each petal, ruffle, disc floret or lavender whorl scaled in from the flower's centre.
 6. **Sparkles twinkle**, the bouquet sways gently and loops.
 
-Per-bouquet palette, glow halo colour, sparkle count, wrap paper and ribbon are all defined as data.
+**Midnight Bloom** follows the same timeline in its own visual language, inspired by a glowing-rose-and-butterfly reel: a thick jade stem rises, a single giant neon rose blooms to fill the frame, a cyan butterfly with fluttering lobes and dotted golden rims fades in against a twinkling starfield, while ember, rose and cyan bokeh petals drift behind everything. A nocturne ambient layer (stars, dust, bokeh sprites) runs only for collections with `ambient` metadata, and the bloom pass picks it up for extra glow.
+
+Per-bouquet palette, glow halo colour, sparkle count, wrap paper and ribbon, butterfly and ambient settings are all defined as data.
 
 ### Previews
 
 | | |
 | --- | --- |
-| ![Blush Wrap](site/previews/blush.png) | ![Crimson Rose](site/previews/rose.png) |
-| ![Peony Party](site/previews/peony.png) | ![Tulip Field](site/previews/tulip.png) |
-| ![Sunflower Yard](site/previews/sunflower.png) | ![Daisy Chain](site/previews/daisy.png) |
-| ![Lavender Dusk](site/previews/lavender.png) | ![Lily Noir](site/previews/lily.png) |
+| ![Midnight Bloom](site/previews/midnight.png) | ![Blush Wrap](site/previews/blush.png) |
+| ![Crimson Rose](site/previews/rose.png) | ![Peony Party](site/previews/peony.png) |
+| ![Tulip Field](site/previews/tulip.png) | ![Sunflower Yard](site/previews/sunflower.png) |
+| ![Daisy Chain](site/previews/daisy.png) | ![Lavender Dusk](site/previews/lavender.png) |
+| ![Lily Noir](site/previews/lily.png) | |
 
 ---
 
@@ -68,7 +72,10 @@ Per-bouquet palette, glow halo colour, sparkle count, wrap paper and ribbon are 
 - **Dock controls** — Pause/Play, Replay, Glow on/off, Save PNG.
 - **Save PNG** — exports the current 1080×1920 frame (`digital-bouquet-<id>-<frame>.png`).
 - **No cursor effects** — the animation is hands-off: hovering the canvas triggers no re-render and no particle displacement, so it stays smooth.
-- **Keyboard**: `Space` pause/play · `←` / `→` cycle bouquets · `1–8` pick bouquet · `G` glow · `M` music.
+- **Nocturne ambience for Midnight Bloom** — a cached canvas sprite layer draws twinkling stars, drifting dust and soft bokeh petals over a near-black `#030106` stage, included in the low-res bloom pass for luminous edges.
+- **Long full-bloom hold** — each 24 s loop spends ~15 s blooming and ~9 s fully open with living motion, so the finished bouquet lingers before it resets.
+- **Scrollable bouquet rail** — nine numbered pills in a horizontal scroller with glass arrow buttons, wheel scrolling, active-tab auto-centering and a slim gradient scrollbar.
+- **Keyboard**: `Space` pause/play · `←` / `→` cycle bouquets · `1–9` pick bouquet · `G` glow · `M` music.
 - **Responsive** — 9:16 stage scales with viewport height; controls remain usable on mobile widths. Respects `prefers-reduced-motion`.
 
 ### Why it's fast
@@ -86,8 +93,8 @@ digital-bouquet/
 ├── site/                  # web app (Vercel output directory)
 │   ├── index.html         # landing gate, shell, dock
 │   ├── style.css          # glass UI, gate, tabs, transitions, responsive layout
-│   ├── data.js            # palette table + 8 bouquet recipes (positions, wrap, ribbon, glow, sparkles)
-│   ├── painters.js        # pure-math point painters (flowers, stems, leaves, wrap, bow, sparkles)
+│   ├── data.js            # palette table + 9 bouquet recipes (positions, wrap, ribbon, glow, butterfly, ambient)
+│   ├── painters.js        # pure-math point painters (flowers, stems, leaves, wrap, bow, sparkles, butterfly)
 │   ├── engine.js          # Bouquet assembler, geometry cache, glyph rasterizer (also runs in Node)
 │   ├── music.js           # procedural WebAudio romantic piano + UI chimes
 │   ├── app.js             # glyph atlas, canvas compositing, bloom, timeline, UI logic
@@ -124,9 +131,9 @@ python -m http.server 8080 --directory site
    - `spikeCloud` — lavender stems with stacked whorls.
    - `fillerCloud` — baby's breath twigs.
    - `stemCloud`, `leafCloud` — bent stems and curled leaves.
-   - `wrapCloud` — folded paper cone; `bowCloud` — loops, knot, swallow-tailed tails; `sparkleCloud` — twinkling four-point sparkles.
+   - `wrapCloud` — folded paper cone; `bowCloud` — loops, knot, swallow-tailed tails; `sparkleCloud` — twinkling four-point sparkles; `butterflyCloud` — fluttering wing lobes, gradient fills, dotted rims, body and antennae.
 3. **`engine.js`** (`Bouquet`) builds stems with wrapped gather points, places leaves, assigns bloom timing, caches all points into typed arrays with per-point birth time, then per frame `assemble(progress)` reveals/scales and `rasterize()` projects through a perspective camera into the `180×260` depth/tone/palette buffers.
-4. **`app.js`** turns the grid into RGBA glyph pixels via a pre-rasterized 13-step glyph atlas, composites the scene over gradient glow, adds low-res bloom and a vignette, and drives the timeline, gate, tabs, transitions and controls.
+4. **`app.js`** turns the grid into RGBA glyph pixels via a pre-rasterized 13-step glyph atlas, composites the scene over gradient glow, draws the optional nocturne ambient layer (stars, dust, bokeh sprites), adds low-res bloom and a vignette, and drives the timeline, gate, tabs, transitions and controls.
 5. **`music.js`** schedules bars ahead of the AudioContext clock with `setInterval`, synthesizing everything from oscillators, gain envelopes, filters and a generated impulse-response reverb.
 
 ### Add your own bouquet
@@ -138,8 +145,8 @@ wrap('kraft', 'cream', -0.58, 0.42, 0.26, 0.92, 0.24)
 //    paper    ribbon  tieY   topY  vDip  halfW  z
 ```
 
-Types: `rose` (add `k: { peony: true }` for peonies), `tulip`, `radial`, `spike`, `filler`.
-Fields: `glow: [[r,g,b],[r,g,b]]`, `sparkles: N`, `sparkPal`, `leaf: { pal, count, len, wid, curl, up, spread }`, `bloomShift`.
+Types: `rose` (add `k: { peony: true }` for peonies, or `k: { twist, layers, ruffle }` to tune the swirl), `tulip`, `radial`, `spike`, `filler`.
+Fields: `glow: [[r,g,b],[r,g,b]]`, `glowAlpha`, `glowBoost`, `bg`, `sparkles: N`, `sparkPal`, `leaf: { pal, count, len, wid, curl, up, spread }`, `bloomShift`, optional `butterfly: { x, y, z, size, t0, pal, rimPal, bodyPal }` and `ambient: { stars, floaters, dust }`.
 The tab, bloom schedule, wrap, bow, glow and sparkles pick it up automatically. Select it with seeds via Node for smoke tests:
 
 ```js

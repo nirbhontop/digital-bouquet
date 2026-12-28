@@ -115,7 +115,11 @@
         ph[idx] = Math.atan2(ly, lx);
       }
     }
-    const rng = mulberry32(f.seed), peony = !!(f.k && f.k.peony), K = peony ? 7 : 6, counts = [];
+    const rng = mulberry32(f.seed), kk = f.k || {}, peony = !!kk.peony;
+    const K = kk.layers || (peony ? 7 : 6), counts = [];
+    const twistBase = kk.twist !== undefined ? kk.twist : (peony ? 1.15 : 0.80);
+    const twistK = kk.twist !== undefined ? kk.twist : (peony ? 0.75 : 0.70);
+    const ruffleAmp = kk.ruffle !== undefined ? kk.ruffle : (peony ? 0.115 : 0.075);
     for (let i = 0; i < K; i++) counts.push(Math.max(2, Math.round(petals * (0.55 + 0.45 * i / (K - 1)))));
     let rMaxAll = 0;
     for (let li = K - 1; li >= 0; li--) {
@@ -132,7 +136,7 @@
         const ang0 = off + TAU * j / n + 0.35 * li + (rng() * 0.20 - 0.10);
         const rScale = 0.90 + rng() * 0.18;
         const rMax = rOutBase * rScale * 1.12;
-        const twist = (peony ? 1.15 : 0.80) + (peony ? 0.75 : 0.70) * kw;
+        const twist = twistBase + twistK * kw;
         for (let c = 0; c < cand.length; c++) {
           const idx = cand[c], r = rr[idx];
           if (r > rMax) continue;
@@ -141,7 +145,7 @@
           const s = dphi / w;
           if (s < -1 || s > 1) continue;
           const lobe = Math.sqrt(Math.max(0, 1 - s * s));
-          const ruffle = 1 + (peony ? 0.115 : 0.075) * (0.25 + 0.75 * kw) * Math.sin(3.4 * Math.PI * s + j * 1.7 + li * 0.8);
+          const ruffle = 1 + ruffleAmp * (0.25 + 0.75 * kw) * Math.sin(3.4 * Math.PI * s + j * 1.7 + li * 0.8);
           const rOut = rOutBase * rScale * (0.78 + 0.22 * lobe) * ruffle;
           const v = (r - rIn) / Math.max(rOut - rIn, 1e-9);
           if (v < 0 || v > 1) continue;
@@ -467,7 +471,11 @@
       arc[i] = acc; lx = p[0]; ly = p[1]; lz = p[2];
     }
     const total = acc || 1e-9, pid = stem.palId;
-    const us = [-0.85, -0.45, 0.0, 0.45, 0.85];
+    // lateral sample count follows stem width so thick stems fill solid glyph columns
+    const maxW = stem.thickness;
+    const nU = clamp(Math.ceil((2 * maxW) / (CELL_WORLD * 0.55)), 5, 25);
+    const us = [];
+    for (let q = 0; q < nU; q++) us.push(nU === 1 ? 0 : -0.9 + 1.8 * q / (nU - 1));
     for (let i = 0; i < N; i++) {
       const a = arc[i] / total;
       if (a > grow + 1e-6) break;
@@ -475,7 +483,7 @@
       const pl = Math.hypot(d[0], d[1]) || 1e-9;
       const pxn = -d[1] / pl, pyn = d[0] / pl;
       const w = stem.thickness * (1 - 0.45 * a);
-      for (let k = 0; k < 5; k++) {
+      for (let k = 0; k < nU; k++) {
         const u = us[k];
         const lit = clamp(0.52 - 0.40 * u, 0, 1);
         const tone = clamp(0.24 + 0.30 * lit + 0.10 * a - 0.10 * Math.abs(u), 0.08, 0.95);
@@ -611,13 +619,13 @@
   }
 
   // =================================================================== sparkles
-  function sparkleCloud(f, p, out) {
-    const gate = smooth(0.58, 0.70, p);
+  function sparkleCloud(f, bloom, time, out) {
+    const gate = smooth(0.58, 0.70, bloom);
     if (gate <= 0.001) return;
     const step = 0.00405;
     for (let i = 0; i < f.list.length; i++) {
       const s = f.list[i];
-      const tw = 0.5 + 0.5 * Math.sin(TAU * (p * s.rate + s.phase));
+      const tw = 0.5 + 0.5 * Math.sin(TAU * (time * s.rate + s.phase));
       const bright = gate * (0.20 + 0.80 * smooth(0.30, 0.85, tw));
       if (bright < 0.12) continue;
       const size = s.size, arm = step * (0.55 + 0.55 * bright);
@@ -635,6 +643,119 @@
         out.push(s.x - d, s.y - d, 1.6, t2, f.palId);
         out.push(s.x + d, s.y - d, 1.6, t2, f.palId);
         out.push(s.x - d, s.y + d, 1.6, t2, f.palId);
+      }
+    }
+  }
+
+  // =================================================================== butterfly
+  // Luminous butterfly: two lobe-pairs per side filled with cyan gradients, bright wing roots,
+  // dotted golden rims, pale body and two thin antennae. Wings flutter gently with p.
+  function butterflyCloud(f, bloom, time, out) {
+    if (bloom < f.t0) return;
+    const grow = clamp((bloom - f.t0) / 0.16, 0, 1);
+    const ge = 1 - Math.pow(1 - grow, 2.2);
+    const size = f.size * ge;
+    if (size <= 0.002) return;
+    const cx = f.x, cy = f.y, cz = f.z, cell = CELL_WORLD;
+    const pidWing = f.palId, pidRim = f.rimId, pidBody = f.bodyId;
+    const flap = 0.86 + 0.14 * Math.cos(TAU * time * 10 + (f.phase || 0));
+    const hover = Math.sin(TAU * time * 3 + (f.phase || 0)) * 0.018;
+    const cyH = cy + hover;
+    const step = (cell * 0.78) / size;
+
+    // wing ellipses in local units (x outward from body, y up)
+    const up = { cx: 0.50, cy: 0.44, rx: 0.50, ry: 0.72, th: -0.50 };
+    const lo = { cx: 0.42, cy: -0.22, rx: 0.36, ry: 0.42, th: -0.95 };
+    function prep(w) { w.cs = Math.cos(w.th); w.sn = Math.sin(w.th); }
+    prep(up); prep(lo);
+    function localD(w, x, y) {
+      const dx = x - w.cx, dy = y - w.cy;
+      const q = (w.cs * dx + w.sn * dy) / w.rx;
+      const r = (-w.sn * dx + w.cs * dy) / w.ry;
+      return { q: q, r: r, d: q * q + r * r };
+    }
+
+    for (let side = -1; side <= 1; side += 2) {
+      // wing fill
+      for (let y = -0.62; y <= 1.18; y += step) {
+        for (let x = 0; x <= 1.10; x += step) {
+          const du = localD(up, x, y), dl = localD(lo, x, y);
+          const inU = du.d <= 1, inL = dl.d <= 1;
+          if (!inU && !inL) continue;
+          const d = inU && inL ? Math.min(du.d, dl.d) : (inU ? du.d : dl.d);
+          const w = inU ? du : dl;
+          const phi = Math.atan2(w.r, w.q);
+          const vein = 0.07 * Math.cos(8.0 * phi) * (1 - d) + 0.045 * Math.cos(15.0 * phi + 0.6);
+          const rootD = Math.hypot(x, y - 0.06);
+          const rootGlow = clamp(1 - rootD / 0.46, 0, 1);
+          const rim = smooth(0.70, 1.0, d);
+          let tone = clamp(0.24 + 0.34 * (1 - d) + 0.30 * rootGlow + vein + 0.12 * rim, 0.05, 1);
+          if (!inU && inL) tone = clamp(tone * 0.90, 0.05, 1);
+          let pal = pidWing;
+          const h1 = Math.sin(x * 91.7 + y * 47.3 + side * 13.1) * 43758.5453;
+          if (rootD < 0.34 && (h1 - Math.floor(h1)) > 0.58) {
+            pal = pidBody;
+            tone = clamp(tone + 0.24, 0, 1);
+          }
+          const wx = cx + side * x * size * flap;
+          const wy = cyH + y * size;
+          const wz = cz + size * (0.10 * (1 - x) - 0.04 * d);
+          out.push(wx, wy, wz, tone, pal);
+        }
+      }
+
+      // dotted rims around each lobe
+      function rimDots(w, count, skip, seed) {
+        for (let k = 0; k < count; k++) {
+          if (k % skip === 0) continue;
+          const a = TAU * k / count;
+          const qx = w.rx * Math.cos(a), qy = w.ry * Math.sin(a);
+          const lx = w.cx + w.cs * qx - w.sn * qy;
+          const ly = w.cy + w.sn * qx + w.cs * qy;
+          const other = w === up ? lo : up;
+          const od = localD(other, lx, ly);
+          if (od.d < 0.94) continue;
+          const wx = cx + side * lx * size * flap;
+          const wy = cyH + ly * size;
+          const wz = cz + size * (0.14 * (1 - lx) + 0.03);
+          const rimPal = (k + seed) % 9 === 0 ? pidBody : pidRim;
+          const rimTone = rimPal === pidBody ? 0.98 : 0.94;
+          const e = cell * (rimPal === pidBody ? 0.9 : 0.72);
+          out.push(wx, wy, wz, rimTone, rimPal);
+          out.push(wx + e, wy, wz, rimTone, rimPal);
+          out.push(wx - e, wy, wz, rimTone, rimPal);
+          out.push(wx, wy + e, wz, rimTone, rimPal);
+          out.push(wx, wy - e, wz, rimTone, rimPal);
+          if (rimPal === pidBody) out.push(wx + e * 0.7, wy + e * 0.7, wz, rimTone, rimPal);
+        }
+      }
+      rimDots(up, 120, 3, side + 1);
+      rimDots(lo, 86, 3, side + 4);
+
+      // antenna: thin curved line with tiny beads
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26, u = 1 - t;
+        const lx = 0.02 * u * u + 2 * u * t * 0.12 + t * t * 0.24;
+        const ly = 0.36 * u * u + 2 * u * t * 0.66 + t * t * 0.84;
+        const wx = cx + side * lx * size * flap;
+        const wy = cyH + ly * size;
+        const wz = cz + size * 0.16;
+        const e = cell * (i % 5 === 0 ? 0.85 : 0.45);
+        out.push(wx, wy, wz, i % 5 === 0 ? 0.96 : 0.78, pidRim);
+        if (i % 5 === 0 || i > 23) {
+          out.push(wx + e, wy, wz, 0.9, pidRim);
+          out.push(wx, wy + e, wz, 0.9, pidRim);
+        }
+      }
+    }
+
+    // body: slender tapered thorax + abdomen down the centre
+    for (let y = -0.38; y <= 0.36; y += step * 0.75) {
+      const t = (y + 0.38) / 0.74;
+      const hw = 0.012 + 0.030 * Math.sin(Math.PI * Math.pow(t, 0.78));
+      for (let x = -hw; x <= hw; x += step * 0.7) {
+        const tone = clamp(0.48 + 0.42 * (1 - Math.abs(x) / Math.max(hw, 1e-4)), 0, 1);
+        out.push(cx + x * size, cyH + y * size, cz + size * 0.16, tone, pidBody);
       }
     }
   }
@@ -657,6 +778,7 @@
     roseCloud: roseCloud, tulipCloud: tulipCloud, radialCloud: radialCloud,
     spikeCloud: spikeCloud, fillerCloud: fillerCloud, stemCloud: stemCloud, leafCloud: leafCloud,
     wrapCloud: wrapCloud, bowCloud: bowCloud, sparkleCloud: sparkleCloud,
+    butterflyCloud: butterflyCloud,
     paintFlower: paintFlower,
   };
 });

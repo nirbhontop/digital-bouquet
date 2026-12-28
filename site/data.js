@@ -40,6 +40,12 @@
     moss:      { rgb: [0.28, 0.50, 0.22], base: 0.18 },
     olive:     { rgb: [0.46, 0.56, 0.24], base: 0.24 },
     teal:      { rgb: [0.14, 0.52, 0.46], base: 0.22 },
+    // midnight bloom stock
+    neon:      { rgb: [1.00, 0.13, 0.50], base: 0.26 },
+    cyan:      { rgb: [0.08, 0.82, 1.00], base: 0.34 },
+    cyanPale:  { rgb: [0.72, 0.98, 1.00], base: 0.54 },
+    jade:      { rgb: [0.10, 0.92, 0.52], base: 0.38 },
+    ember:     { rgb: [1.00, 0.40, 0.12], base: 0.36 },
     // wrapping paper + ribbon stock
     kraft:     { rgb: [0.80, 0.66, 0.48], base: 0.48 },
     ivory:     { rgb: [0.86, 0.78, 0.64], base: 0.46 },
@@ -65,9 +71,27 @@
   }
   function filler(p, x, y, z, r, n) { return I('filler', p, x, y, z, r, 0, 0, 0, n || 3); }
 
+  const PEONY = { peony: true };
   const COLLECTIONS = [];
 
-  // ============================================================ 1. Blush Wrap (hero)
+  // ============================================================ 0. Midnight Bloom (hero)
+  // A single giant neon rose under a cyan butterfly, starfield and drifting embers.
+  COLLECTIONS.push({
+    id: 'midnight', title: 'Midnight Bloom',
+    bg: '#030106',
+    glow: [[255, 24, 110], [0, 188, 210]], glowAlpha: [0.20, 0.12], glowBoost: 1.42,
+    sparkles: 38, sparkPal: 'pearl',
+    leaf: { pal: 'jade', count: 0 },
+    items: rows('rose', [
+      ['neon', 0.06, 0.12, 0.02, 0.58, 0.02, 0.06, -0.04, 12, 1.00],
+    ], null, { twist: 0.34, layers: 7, ruffle: 0.10 }),
+    bloom: [0],
+    butterfly: { x: -0.36, y: 0.80, z: 0.25, size: 0.33, t0: 0.52,
+                 pal: 'cyan', rimPal: 'butter', bodyPal: 'cyanPale' },
+    ambient: { stars: 142, floaters: 24, dust: 46 },
+  });
+
+  // ============================================================ 1. Blush Wrap
   // Paper-wrapped blush and crimson roses with baby's breath, like a florist's hand-tied cone.
   COLLECTIONS.push({
     id: 'blush', title: 'Blush Wrap',
@@ -122,7 +146,6 @@
   });
 
   // ============================================================ 3. Peony Party
-  const PEONY = { peony: true };
   COLLECTIONS.push({
     id: 'peony', title: 'Peony Party',
     wrap: wrap('dusty', 'pearl', -0.62, 0.10, 0.26, 0.68, 0.24),
