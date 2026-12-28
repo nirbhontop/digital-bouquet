@@ -1,3 +1,5 @@
+# build caches
+flowers/png/
 __pycache__/
 *.pyc
 .venv/

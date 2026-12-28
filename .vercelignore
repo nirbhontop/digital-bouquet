@@ -1,4 +1,4 @@
-python/
+.vercel
+flowers/
 out/
-site/previews/
-site/preview.png
+site/README.md

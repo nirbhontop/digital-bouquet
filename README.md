@@ -1,15 +1,11 @@
-# OBJECT_006 · Flower Lab — The Digital Bouquet
+# Flower Lab — The Digital Bouquet
 
-A hand-tied, paper-wrapped bouquet of flowers grown out of **ASCII glyphs**, rendered live in the browser and animated from bare stems to full bloom. Styled after the wrapped-bouquet reels that started it: folded kraft/ivory paper, satin ribbon bows, baby's breath, sparkles, soft bloom glow — and a soft romantic piano built entirely in code.
-
-This repository contains two builds of the same idea:
+Thirteen intricate diamond-art bouquets drawn live on canvas out of **real ASCII glyphs** on a 1080×1920 black stage — crystal rose, butterflies, ember roses, luminous peonies, tulips, sunflowers, daisies, lavender, lilies, silk poppies and watercolor blooms. Each bouquet is assembled from glowing dust by its own intro choreography, then lives on a 15-second looping showcase of twinkling glyphs, glow, sparkles and drifting motes, over a procedural romantic piano.
 
 | Build | Where | What it is |
 | --- | --- | --- |
-| **Web app (Flower Lab)** | [`site/`](site/) | Zero-dependency Canvas 2D experience with 9 bouquets, frosted landing gate, procedural piano, transitions, 1080×1920 PNG export. **This is what is hosted on Vercel.** |
-| **Python renderer** | [`python/`](python/) | The original 1080×1920, 450-frame / 15 s MP4 renderer using NumPy + Pillow + ffmpeg. |
-
-![Flower Lab — Midnight Bloom](site/preview.png)
+| **Web app (Flower Lab)** | [`site/`](site/) | Zero-dependency static site: live glyph-art canvas renderer, per-scene dust intros, scrollable collection rail, landing gate, procedural WebAudio piano, 1080×1920 PNG export. **This is what runs on Vercel.** |
+| **Scene sources** | [`flowers/`](flowers/) | The thirteen Python renderers (`pygame-ce` + `numpy`) that compute each scene's 3D flowers and per-cell characters/colours, plus the exporter that packs the glyph grids for the web player. |
 
 ---
 
@@ -18,179 +14,106 @@ This repository contains two builds of the same idea:
 **Live site:** https://digital-bouquet-three.vercel.app
 **Repository:** https://github.com/nirbhontop/digital-bouquet
 
-Open the site, click **Click to enter**, and the landing gate dissolves into the Flower Lab with the first bouquet blooming from scratch and romantic piano fading in.
+Open the site, click **Click to enter**, and watch the dust intro assemble the Crystal Rose glyph by glyph — each collection uses its own intro style (see below). Music starts on the same click.
 
 ---
 
-## The nine bouquets
+## The thirteen bouquets
 
-Switch with the numbered tabs, keys **1–9**, or **← / →**. The tab rail scrolls horizontally — use the ‹ › arrow buttons, mouse wheel, trackpad or the styled scrollbar.
+Switch with the numbered tabs, keys **1–9**, or **← / →**. The tab rail scrolls horizontally — use the ‹ › arrow buttons, mouse wheel, trackpad or the styled scrollbar. The active tab auto-centres.
 
-| # | Bouquet | Flowers | Wrapping / setting |
-| --- | --- | --- | --- |
-| 01 | **Midnight Bloom** (hero) | one giant neon rose, thick glowing jade stem | bare dark stage, cyan butterfly with dotted gold rims, starfield, drifting embers & bokeh petals |
-| 02 | **Blush Wrap** | 12 blush / rose / crimson roses + baby's breath | kraft paper, cream satin bow |
-| 03 | **Crimson Rose** | 12 crimson / blush / pearl roses | ivory paper, rose-pink bow |
-| 04 | **Peony Party** | 9 ruffled peonies — blush, rose, lilac, apricot, cream | dusty-pink paper, pearl bow |
-| 05 | **Tulip Field** | 9 six-petal tulip cups | ivory paper, coral bow |
-| 06 | **Sunflower Yard** | 5 sunflowers + 3 small daisies | kraft paper, gold bow |
-| 07 | **Daisy Chain** | 12 daisies and cosmos | ivory paper, blush bow |
-| 08 | **Lavender Dusk** | 12 lavender wands + baby's breath | slate paper, lavender bow |
-| 09 | **Lily Noir** | 6 star lilies with amber stamens + crimson rose accents | slate paper, gold bow |
+| # | Scene | File | What blooms | Intro style |
+| --- | --- | --- | --- | --- |
+| 01 | **Crystal Rose** (hero) | `crystal_rose` | a rose wrapped in a faceted glass heart, satin bow and trailing ribbon | `trail` — butterfly-style spark drags a glowing dust trail around the bloom |
+| 02 | **Butterfly Blossoms** | `butterfly_blossoms` | a blush-and-cream bouquet with organza butterflies lifting off | `flutter` — two fluttering emitters with wing ovals spiral dust in |
+| 03 | **Ember Roses** | `ember_roses` | red and champagne roses under a shower of golden embers | `ember` — embers rise from the bottom of the frame and cool into petals |
+| 04 | **Luminous Peonies** | `luminous_peonies` | three ruffled pink peonies laced with glowing silk threads | `rings` — three glowing peony rings expand and throw specks outward |
+| 05 | **Peony Bouquet** | `peony_bouquet` | coral peonies, wax flowers and drifting petals in blush paper | `petals` — petals drift down from the top and settle into the bouquet |
+| 06 | **Lantern Tulips** | `lantern_tulips` | a coral tulip posy with star-lit sparkles and glass leaves | `lantern` — five glowing `(o)` lanterns float up on curling lanes |
+| 07 | **Tulip Bouquet** | `tulip_bouquet` | pink tulips word-woven from `tulip|bloom` glyphs in kraft paper | `glyphrain` — letters from the scene's own words rain down as dust |
+| 08 | **Sunflower Bouquet** | `sunflower_bouquet` | bold sunflowers in newsprint wrap with gold glow | `sunburst` — rotating sun rays burst outward from the heart |
+| 09 | **Daisy Bouquet** | `daisy_bouquet` | white daisies with amber centres and a satin peach bow | `vortex` — a three-arm spiral galaxy spins dust into place |
+| 10 | **Lavender Bouquet** | `lavender_bouquet` | 84 violet spikes in smoky paper with blue mist | `breeze` — opposing left/right wave streams and `~` gusts sweep across |
+| 11 | **Lily Bouquet** | `lily_bouquet` | lilies and roses woven from flower names in silk wrap | `rise` — seven vertical stems grow upward and bloom at the tips |
+| 12 | **Silk Poppies** | `silk_poppies` | amber and ice-blue poppies with pleated petals and a bronze bow | `ribbons` — four cubic-bezier silk ribbons stream in from the corners |
+| 13 | **Watercolor Blooms** | `watercolor_blooms` | golden garden blooms in cool rain with painted leaves | `rain` — slanted rain streaks and falling drops paint the scene in |
 
-The wrapped bouquets are built the same way, on the same 720-frame / 24 s loop (30 fps): the bloom plays over the first 64% (~15.4 s) and then holds fully open for the remaining ~8.6 s while sway, twinkle, butterfly flutter and bokeh drift keep moving, before the loop restarts.
+Every scene keeps its original seeded 3D composition and token vocabulary (`rose()`, `lily()`, `bloom{}lily()`, `leaf;`, `paper[]=`, `bow()`, `morpho{}`, `tulip`, `crystal`, `ribbon[]`, `@`, `01`, …). Nothing is a flat picture: the browser receives the character grid and colours, and rasterises the actual glyphs itself. The original bottom-left watermark/HUD is gone.
 
-1. **Stems rise** from the bottom, bundled through where the paper will gather.
-2. **Paper wraps** up around them — a folded cone with a soft V-cut opening, fan folds and print grain.
-3. **Ribbon bow pops** at the gather point — two satin loops, a knot and swallow-tailed tails.
-4. **Leaves unfurl** behind the wrap so tips fan past the rim.
-5. **Flowers bloom back-to-front** — each petal, ruffle, disc floret or lavender whorl scaled in from the flower's centre.
-6. **Sparkles twinkle**, the bouquet sways gently and loops.
+---
 
-**Midnight Bloom** follows the same timeline in its own visual language, inspired by a glowing-rose-and-butterfly reel: a thick jade stem rises, a single giant neon rose blooms to fill the frame, a cyan butterfly with fluttering lobes and dotted golden rims fades in against a twinkling starfield, while ember, rose and cyan bokeh petals drift behind everything. A nocturne ambient layer (stars, dust, bokeh sprites) runs only for collections with `ambient` metadata, and the bloom pass picks it up for extra glow.
+## Motion
 
-Per-bouquet palette, glow halo colour, sparkle count, wrap paper and ribbon, butterfly and ambient settings are all defined as data.
+Each collection starts with a **1.7 s dust intro** (`INK_MS = 1700`), then a seamless **15 s showcase loop** (450 frames at 30 fps):
 
-### Previews
+1. **Dust intro (1.7 s)** — the rendered glyph art is sampled into ~3,200 glowing colour specks (`buildDust`) and drawn additively into a 540×960 buffer with a blurred glow pass. Every speck launches from its scene's choreography (`flyPos` / `drawIntroFx` in `app.js`), arcs in with a comet tail and settles onto its own pixel. As the last specks land, the crisp glyph art fades up (`smooth(0.80, 1, e)`) and the HUD captions/spinner/progress bar fade away with the dust.
+2. **Showcase loop (15 s)** — the bouquet holds with a breathing zoom of ±0.7%, a few pixels of sway, pulsing blurred glow, accent aura, drifting ambient sparkles, and a live layer of twinkling glyphs re-drawn on top of the art. The loop is seamless.
 
-| | |
+**Replay** restarts the dust intro from zero. Switching collections resets progress to zero so the new scene plays its own intro immediately. While a collection's glyph art is still being prepared, a fallback ASCII-rose glyph loader animates.
+
+---
+
+## Controls
+
+| Control | Action |
 | --- | --- |
-| ![Midnight Bloom](site/previews/midnight.png) | ![Blush Wrap](site/previews/blush.png) |
-| ![Crimson Rose](site/previews/rose.png) | ![Peony Party](site/previews/peony.png) |
-| ![Tulip Field](site/previews/tulip.png) | ![Sunflower Yard](site/previews/sunflower.png) |
-| ![Daisy Chain](site/previews/daisy.png) | ![Lavender Dusk](site/previews/lavender.png) |
-| ![Lily Noir](site/previews/lily.png) | |
+| **Click to enter** / Enter / Space (on gate) | Start the lab and music |
+| **Pause / Play** / Space | Freeze or resume the timeline |
+| **Replay** | Restart the current collection from its dust intro |
+| **Glow** / G | Toggle the aura, bloom halo, twinkles and drifting sparkles |
+| **Music** / M | Toggle the procedural piano |
+| **Save PNG** | Download the current 1080×1920 frame as `digital-bouquet-<scene>-<frame>.png` |
+| **1–9**, **← / →**, tabs | Switch bouquet (arrow buttons scroll the rail) |
 
 ---
 
-## Web app features
+## How the web player works
 
-- **Landing gate** — frosted-glass "Flower Lab" cover with a serif gradient title and pulsing ring button. Click anywhere (or press Enter / Space) to enter. The full-bloom hero sits blurred behind the glass until you're in.
-- **Romantic piano soundtrack** — no audio files. `music.js` composes a gentle F-major progression (Fmaj7 → C/E → Dm7 → Bbmaj7 → F/A → Gm7 → Bbmaj7 → Csus4) at 66 BPM using WebAudio: felt-piano arpeggios, warm string pad, sine bass and a glassy bell melody with convolution reverb. Starts on the enter click (browser autoplay rule) and fades in.
-- **Music on/off** — pill button top-right with an animated equalizer, or press **M**. Fades out and stops scheduling when off; resumes when on.
-- **Transitions** — switching bouquets fades a dark shade over the stage, swaps the cached engine, restarts the bloom and lifts the shade, while the bouquet title card fades in at the bottom. Soft bell chimes play on switches and replay.
-- **Dock controls** — Pause/Play, Replay, Glow on/off, Save PNG.
-- **Save PNG** — exports the current 1080×1920 frame (`digital-bouquet-<id>-<frame>.png`).
-- **No cursor effects** — the animation is hands-off: hovering the canvas triggers no re-render and no particle displacement, so it stays smooth.
-- **Nocturne ambience for Midnight Bloom** — a cached canvas sprite layer draws twinkling stars, drifting dust and soft bokeh petals over a near-black `#030106` stage, included in the low-res bloom pass for luminous edges.
-- **Long full-bloom hold** — each 24 s loop spends ~15 s blooming and ~9 s fully open with living motion, so the finished bouquet lingers before it resets.
-- **Scrollable bouquet rail** — nine numbered pills in a horizontal scroller with glass arrow buttons, wheel scrolling, active-tab auto-centering and a slim gradient scrollbar.
-- **Keyboard**: `Space` pause/play · `←` / `→` cycle bouquets · `1–9` pick bouquet · `G` glow · `M` music.
-- **Responsive** — 9:16 stage scales with viewport height; controls remain usable on mobile widths. Respects `prefers-reduced-motion`.
-
-### Why it's fast
-
-- **Geometry cached once per bouquet.** Flower, stem, leaf, wrap and bow points are generated at full bloom in the `Bouquet` constructor and reused every frame. Per frame the engine only reveals/scales cached points (55k–81k points) and rasterizes them into a depth buffer.
-- **180×260 glyph grid** — the scene is resolved per 6×6 px cell into nearest-glyph ASCII with a per-cell stable dither.
-- **Cheap bloom** — glow is a 180×320 downsampled copy of the scene upscaled additively twice, not a per-frame full-resolution `canvas.filter = blur()`.
-- **Tight render loop** — frames only render when the 30 fps timeline advances; `requestAnimationFrame` plus a watchdog for occluded tabs.
-- **Measured**: ~2–3 ms engine time per frame in Node, ~3–7 ms total render in headless Chrome (was 40–80 ms before caching).
-
-### Project structure
+- **Glyph bundles.** `flowers/export_glyphs.py` captures each `Painter`'s per-cell grid — character index, front/back RGB colour (or tint colour for the lily/tulip mask scenes), soft glow layer, and ray/dust metadata — packs it into a gzip blob and writes `site/ascii/<id>.js` (`window.FLOWER_ASCII[id] = "<base64>"`). Total ~3.6 MB for all 13 scenes; each loads as a plain script so `file://` works too.
+- **Live ASCII rendering.** On load, `app.js` decompresses the bundle with `DecompressionStream('gzip')`, fills the dim per-cell colour layer, draws every non-space character with `ctx.fillText` in bold Consolas/mono at the original 4×6 / 5×9 / 6×10 px cell grid, then max-blends (`lighten`) it over the glow (and the tulip's ray background + dust glyphs).
+- **Preload.** `data.js` lists the 13 scenes. Scripts load in parallel; glyph art is rasterised one scene per task with the active scene jumping the queue, then each entry builds its blurred glow copy, dust-speck table and ambient motes. The caption bar shows `n / 13 scenes inked`.
+- **Canvas pipeline (showcase).** Per frame: draw the active glyph canvas into an offscreen layer with zoom/sway → overlay live twinkling glyphs → composite on black → add accent aura, tight (`screen`) and wide blurred halos, ambient sparkles (`lighter`), then a soft vignette. A full 1080×1920 render takes ~1–5 ms on desktop.
+- **No build step.** Static HTML/CSS/JS (`index.html`, `style.css`, `data.js`, `music.js`, `app.js`) and `ascii/*.js`. Open `site/index.html` directly or serve the folder.
+- **Music.** `music.js` synthesises a gentle piano (two detuned partials + fast attack + exponential decay, convolution-style reverb, chord progression, sparkle arpeggios, UI chimes) with WebAudio — no audio files.
+- **Export.** Save PNG reads the live canvas at 1080×1920 — the downloaded image contains the actual rendered glyphs.
 
 ```
-digital-bouquet/
-├── site/                  # web app (Vercel output directory)
-│   ├── index.html         # landing gate, shell, dock
-│   ├── style.css          # glass UI, gate, tabs, transitions, responsive layout
-│   ├── data.js            # palette table + 9 bouquet recipes (positions, wrap, ribbon, glow, butterfly, ambient)
-│   ├── painters.js        # pure-math point painters (flowers, stems, leaves, wrap, bow, sparkles, butterfly)
-│   ├── engine.js          # Bouquet assembler, geometry cache, glyph rasterizer (also runs in Node)
-│   ├── music.js           # procedural WebAudio romantic piano + UI chimes
-│   ├── app.js             # glyph atlas, canvas compositing, bloom, timeline, UI logic
-│   ├── preview.png
-│   └── previews/          # frame 449 export for every bouquet
-├── python/
-│   ├── bouquet.py         # original Python/NumPy/Pillow MP4 renderer
-│   └── requirements.txt   # numpy, pillow, imageio-ffmpeg
-├── out/                   # Python render output (bouquet.mp4 + stills)
-├── vercel.json            # static deploy config (outputDirectory: site)
+site/
+├── index.html         # gate, stage, rail, dock, footer
+├── style.css          # glass UI, gate, scrollable rail, responsive layout
+├── data.js            # 13-scene manifest (title, ascii bundle, focus, accent palette, phase)
+├── app.js             # glyph decoder/rasteriser, dust intros, showcase player, controls
+├── music.js           # procedural WebAudio piano
+├── ascii/*.js         # gzipped glyph grids (characters + colours) per scene
 └── README.md
 ```
 
-### Run locally
+---
 
-The site has **no build step and no dependencies**. Either:
+## Regenerating the scenes
 
-- double-click `site/index.html`, or
-- serve the folder:
+Requires Python 3 with `pygame-ce`, `numpy`, `pillow` and `scipy`:
 
-```bash
-npx serve site
-# or
-python -m http.server 8080 --directory site
+```powershell
+pip install pygame-ce numpy pillow scipy
+python flowers/export_all.py            # all 13 glyph bundles → site/ascii/*.js (~220 s)
+python flowers/export_glyphs.py crystal_rose   # one scene only
 ```
 
-### How the rendering pipeline works
-
-1. **`data.js`** declares palettes and recipes. Each recipe lists flowers (`t`, palette `p`, position `x,y,z`, radius `r`, tilt `tx,ty,tz`, type-specific `k`), a `leaf` config, an optional `bloom` order, a `wrap(pal, ribbon, tieY, topY, vDip, halfW, z)` cone, a `glow` pair of RGB colours and a `sparkles` count.
-2. **`painters.js`** turns each flower into 3D points with tone and palette id:
-   - `roseCloud` — layered fan petals; `k.peony` adds 7 layers, more twist and ruffle.
-   - `tulipCloud` — six-petal closed cup with inner/outer walls.
-   - `radialCloud` — sunflower / daisy / lily discs and petals.
-   - `spikeCloud` — lavender stems with stacked whorls.
-   - `fillerCloud` — baby's breath twigs.
-   - `stemCloud`, `leafCloud` — bent stems and curled leaves.
-   - `wrapCloud` — folded paper cone; `bowCloud` — loops, knot, swallow-tailed tails; `sparkleCloud` — twinkling four-point sparkles; `butterflyCloud` — fluttering wing lobes, gradient fills, dotted rims, body and antennae.
-3. **`engine.js`** (`Bouquet`) builds stems with wrapped gather points, places leaves, assigns bloom timing, caches all points into typed arrays with per-point birth time, then per frame `assemble(progress)` reveals/scales and `rasterize()` projects through a perspective camera into the `180×260` depth/tone/palette buffers.
-4. **`app.js`** turns the grid into RGBA glyph pixels via a pre-rasterized 13-step glyph atlas, composites the scene over gradient glow, draws the optional nocturne ambient layer (stars, dust, bokeh sprites), adds low-res bloom and a vignette, and drives the timeline, gate, tabs, transitions and controls.
-5. **`music.js`** schedules bars ahead of the AudioContext clock with `setInterval`, synthesizing everything from oscillators, gain envelopes, filters and a generated impulse-response reverb.
-
-### Add your own bouquet
-
-Push one entry into `COLLECTIONS` in `site/data.js` using the `rows(type, [...])` and `wrap(...)` helpers:
-
-```js
-wrap('kraft', 'cream', -0.58, 0.42, 0.26, 0.92, 0.24)
-//    paper    ribbon  tieY   topY  vDip  halfW  z
-```
-
-Types: `rose` (add `k: { peony: true }` for peonies, or `k: { twist, layers, ruffle }` to tune the swirl), `tulip`, `radial`, `spike`, `filler`.
-Fields: `glow: [[r,g,b],[r,g,b]]`, `glowAlpha`, `glowBoost`, `bg`, `sparkles: N`, `sparkPal`, `leaf: { pal, count, len, wid, curl, up, spread }`, `bloomShift`, optional `butterfly: { x, y, z, size, t0, pal, rimPal, bodyPal }` and `ambient: { stars, floaters, dust }`.
-The tab, bloom schedule, wrap, bow, glow and sparkles pick it up automatically. Select it with seeds via Node for smoke tests:
-
-```js
-const E = require('./site/engine.js');
-const b = new E.Bouquet('blush', 6);
-b.assemble(0.8, 0); b.rasterize(0.8);
-console.log(b.totalPoints, b.buf.n);
-```
+`export_glyphs.py` runs the scene's `Painter` headlessly (`SDL_VIDEODRIVER=dummy`), captures `_glyph_export`, and writes the gzipped base64 bundle. `export_all.py` runs all thirteen in parallel. The Python `Painter.draw()` still rasterises to a pygame surface, so `python flowers/render_all.py` / `python flowers/render_all.py crystal_rose` can render local PNG stills into `flowers/png/` for inspection; those are gitignored and not used by the site.
 
 ---
 
-## Original Python renderer
+## Deploying
 
-The first build recreates the original reel as a 1080×1920, 450-frame (15 s @ 30 fps) MP4 of a single procedural ASCII rose bouquet, with a small code-editor strip at the bottom of the frame.
+The repo is wired for Vercel as a static site:
 
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
-pip install -r python/requirements.txt
-
-python python/bouquet.py                    # full render -> out/bouquet.mp4
-python python/bouquet.py --still 303        # single frame -> out/still_0303.png
-```
-
-Output files live in `out/`. The Python script is independent of the web app and is kept for reference.
-
----
-
-## Deploying to Vercel
-
-`vercel.json` sets the static output directory to `site/`.
-
-```bash
-npm i -g vercel     # once
-vercel login
-vercel --prod       # from the repo root
-```
-
-Or import the GitHub repository in the Vercel dashboard — no framework preset, no build command, output directory `site`.
+- `vercel.json` sets `outputDirectory: "site"`, `framework: null`, `cleanUrls: true`.
+- `.vercelignore` keeps `flowers/`, `out/` and docs out of the upload.
+- Any push to `main` auto-deploys. To deploy by hand: `npx vercel --prod`.
 
 ---
 
 ## Credits
 
-- Built as **OBJECT_006 / Flower Lab**.
-- Visual direction inspired by wrapped ASCII bouquet reels on Instagram (`formflux.dev`, `_thecodingdiva_`).
-- All flowers, wrapping, ribbon, sparkles and music are generated procedurally — no image, font or audio assets are bundled beyond the preview PNGs.
+Scene art code generated for the Flower Lab reels by **diamondart.dev**; HUD removal, glyph export, live ASCII renderer, web player, per-scene dust intros, showcase motion and procedural piano built for this project.
